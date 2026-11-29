@@ -1,0 +1,8 @@
+﻿.env
+backend/.env
+venv/
+backend/venv/
+__pycache__/
+*.py[cod]
+*.db
+backend/annadaan.db
