@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AnnaDaan — Role-Based Food Rescue & Donation Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      70% { transform: scale(1.6); opacity: 0; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+    .radar-ping::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background-color: inherit;
+      animation: pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- ========================================================= -->
+  <!-- AUTHENTICATION SCREEN (4 ROLES: DONOR, NGO, VOLUNTEER, ADMIN) -->
+  <!-- ========================================================= -->
+  <div id="auth-screen" class="min-h-screen bg-slate-950 flex items-center justify-center p-4 relative overflow-hidden">
+    <div class="absolute inset-0 opacity-15" style="background-image: radial-gradient(#10b981 1px, transparent 1px); background-size: 24px 24px;"></div>
+
+    <div class="relative z-10 w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden">
+      <!-- Left Branding Panel -->
+      <div class="lg:col-span-5 bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 p-8 text-white flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-800">
+        <div>
+          <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center font-extrabold text-slate-950 text-xl shadow-lg shadow-emerald-500/30">A</div>
+            <div>
+              <h1 class="font-extrabold text-xl tracking-tight">AnnaDaan</h1>
+              <p class="text-[11px] text-emerald-300/80">Smart Surplus Food Rescue Network</p>
+            </div>
+          </div>
+          <h2 class="text-2xl font-bold leading-snug">Zero Food Waste Through Real-Time Smart Dispatch.</h2>
+          <p class="text-xs text-slate-400 mt-3 leading-relaxed">
+            Four-actor Role-Based Access Control: each user sees only their dedicated operational workspace.
+          </p>
+        </div>
+
+        <div class="mt-8 pt-6 border-t border-slate-800/80 space-y-2 text-xs text-slate-400">
+          <p class="font-bold uppercase tracking-wider text-emerald-400 text-[11px]">System Roles & Workflow</p>
+          <p>• <strong class="text-slate-200">1. Donor:</strong> Scan food photo via Gemini Vision & publish.</p>
+          <p>• <strong class="text-slate-200">2. NGO:</strong> Approve & claim surplus food for shelter.</p>
+          <p>• <strong class="text-slate-200">3. Volunteer:</strong> Accept pickup task & verify 4-digit OTP.</p>
+          <p>• <strong class="text-slate-200">4. Admin:</strong> Audit compliance & live impact ledger.</p>
+        </div>
+      </div>
+
+      <!-- Right Login / Register Forms -->
+      <div class="lg:col-span-7 p-8 bg-white">
+        <div class="flex bg-slate-100 p-1 rounded-xl mb-6">
+          <button type="button" id="auth-tab-login" onclick="toggleAuthMode('login')" class="flex-1 py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition">
+            Sign In to Account
+          </button>
+          <button type="button" id="auth-tab-register" onclick="toggleAuthMode('register')" class="flex-1 py-2 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-900 transition">
+            Create New Account
+          </button>
+        </div>
+
+        <div id="auth-error" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+
+        <!-- LOGIN FORM -->
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Email Address</label>
+            <input id="login-email" type="email" required placeholder="Enter your registered email" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
+            <input id="login-password" type="password" required placeholder="Enter your password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-md transition">
+            Sign In & Launch Role Portal →
+          </button>
+          <p class="text-center text-xs text-slate-500 pt-1">
+            Need a Donor, NGO, or Volunteer account? <button type="button" onclick="toggleAuthMode('register')" class="text-emerald-600 font-bold hover:underline">Register here</button>
+          </p>
+        </form>
+
+        <!-- REGISTER FORM -->
+        <form id="register-form" onsubmit="handleRegister(event)" class="hidden space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Full Name</label>
+              <input id="reg-name" type="text" required placeholder="Enter your full name" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Account Role</label>
+              <select id="reg-role" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="" disabled selected>Select your role...</option>
+                <option value="donor">Food Donor (Restaurant / Hotel / Home)</option>
+                <option value="ngo">NGO / Shelter Coordinator</option>
+                <option value="volunteer">Volunteer / Delivery Rider</option>
+                <option value="admin">System Administrator</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label id="reg-org-label" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Organization / Vehicle Info</label>
+              <input id="reg-org" type="text" required placeholder="e.g., Green Leaf Cafe / Bike KA-01" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Primary Locality</label>
+              <input id="reg-area" type="text" required placeholder="e.g., Indiranagar, Koramangala" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Email Address</label>
+            <input id="reg-email" type="email" required placeholder="Enter your email address" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Create Password</label>
+            <input id="reg-password" type="password" required minlength="6" placeholder="Create a password (min 6 characters)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md transition">
+            Register & Enter Portal →
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MAIN AUTHENTICATED APPLICATION (STRICT SINGLE-ROLE VIEW)  -->
+  <!-- ========================================================= -->
+  <div id="app-shell" class="hidden">
+    <header class="sticky top-0 z-40 bg-slate-900 text-white shadow-lg border-b border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center font-extrabold text-slate-950 text-lg shadow-md shadow-emerald-500/30">
+            A
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-lg tracking-tight">AnnaDaan</span>
+              <span id="nav-role-badge" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">PORTAL</span>
+            </div>
+            <p id="nav-user-subtitle" class="text-[11px] text-slate-400 hidden sm:block">Signed in</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span class="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-300 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
+            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+            <span id="role-lock-text">Restricted Access</span>
+          </span>
+
+          <button onclick="logoutUser()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold transition">
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Live Impact Ticker Bar -->
+    <div class="bg-emerald-950 text-emerald-100 border-b border-emerald-900/80 text-xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          <span class="font-medium text-emerald-300">Authenticated Session:</span>
+          <span id="ticker-org-name">Active</span>
+        </div>
+        <div class="flex items-center gap-5 font-semibold">
+          <span>Meals Rescued (Live DB): <strong id="stat-meals" class="text-white">0</strong></span>
+          <span>CO₂ Prevented: <strong id="stat-co2" class="text-emerald-300">0 kg</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+      <!-- ========================================================= -->
+      <!-- VIEW 1: DONOR PORTAL                                      -->
+      <!-- ========================================================= -->
+      <section id="view-donor" class="hidden space-y-6">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <h1 class="text-xl font-bold text-slate-900">Donor Surplus Listing & AI Quality Scanner</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Enter your surplus food details and upload a photo. Gemini Vision AI verifies freshness before publishing to NGOs.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form id="donor-scan-form" onsubmit="runAIAnalysis(event)" class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Donor Name / Organization *</label>
+                <input id="donor-name" type="text" required placeholder="Enter donor or restaurant name" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Donor Type *</label>
+                <select id="donor-type" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                  <option value="" disabled selected>Select donor type...</option>
+                  <option value="Hotel / Banquet">Hotel / Banquet</option>
+                  <option value="Restaurant / Cafe">Restaurant / Cafe</option>
+                  <option value="Household">Household</option>
+                  <option value="Corporate Cafeteria">Corporate Cafeteria</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Food Item(s) Description *</label>
+                <input id="food-title" type="text" required placeholder="e.g., Veg Pulao, Dal Fry, Rotis" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Food Category *</label>
+                <select id="food-category" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                  <option value="" disabled selected>Select food category...</option>
+                  <option value="Cooked Veg">Cooked Meals (Veg)</option>
+                  <option value="Cooked Non-Veg">Cooked Meals (Non-Veg)</option>
+                  <option value="Bakery & Dry">Bakery & Packaged Dry</option>
+                  <option value="Fresh Produce">Fresh Fruits & Vegetables</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Estimated Servings *</label>
+                <input id="food-servings" type="number" required min="1" max="2000" placeholder="e.g., 50" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Prepared Hours Ago *</label>
+                <select id="food-age" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                  <option value="" disabled selected>Select prep time...</option>
+                  <option value="0.5">Just Prepared (< 30 mins)</option>
+                  <option value="1.5">1.5 Hours Ago</option>
+                  <option value="3.0">3 Hours Ago</option>
+                  <option value="4.5">4.5 Hours Ago</option>
+                  <option value="6.0">6+ Hours Ago</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Storage Condition *</label>
+                <select id="food-storage" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                  <option value="" disabled selected>Select storage...</option>
+                  <option value="Hot Box / Insulated">Hot Box / Insulated</option>
+                  <option value="Refrigerated (4°C)">Refrigerated (4°C)</option>
+                  <option value="Room Temperature">Room Temperature</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Pickup Locality / Address *</label>
+                <input id="donor-area" type="text" required placeholder="Enter street / locality for pickup" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Food Photo (Gemini Vision Scan) *</label>
+                <input id="food-photo" type="file" required accept="image/*" onchange="previewImage(event)" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer border border-slate-200 rounded-xl" />
+              </div>
+            </div>
+
+            <div class="pt-2 flex flex-wrap items-center gap-3">
+              <button type="submit" class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-md transition">
+                Run AI Freshness & Match Analysis
+              </button>
+              <button type="button" onclick="resetDonorForm()" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition">
+                Clear Form
+              </button>
+            </div>
+          </form>
+
+          <div class="lg:col-span-5 bg-slate-900 text-white p-6 rounded-2xl shadow-lg border border-slate-800 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                  <h2 class="font-bold text-sm uppercase tracking-wider text-slate-200">AI Inspection & Match Engine</h2>
+                </div>
+                <span id="ai-status-pill" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Awaiting Input</span>
+              </div>
+
+              <div id="ai-preview-box" class="mt-4 relative h-36 rounded-xl bg-slate-800/80 border border-slate-700/80 overflow-hidden flex items-center justify-center">
+                <img id="uploaded-preview" class="hidden w-full h-full object-cover opacity-80" alt="Food preview" />
+                <div id="ai-placeholder-text" class="text-center px-4">
+                  <p class="text-xs text-slate-400">Fill in the food details, upload a photo, and click <strong class="text-emerald-400">Run AI Freshness & Match Analysis</strong>.</p>
+                </div>
+                <div id="ai-scan-overlay" class="hidden absolute inset-0 bg-emerald-950/80 flex flex-col items-center justify-center">
+                  <div class="w-8 h-8 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin mb-2"></div>
+                  <p class="text-xs font-semibold text-emerald-300">Inspecting Image via Gemini Vision AI...</p>
+                </div>
+              </div>
+
+              <div class="mt-5 space-y-4">
+                <div class="grid grid-cols-3 gap-3">
+                  <div class="bg-slate-800/70 p-3 rounded-xl border border-slate-700/60">
+                    <p class="text-[11px] text-slate-400">Freshness Score</p>
+                    <p id="res-freshness" class="text-lg font-extrabold text-emerald-400 mt-0.5">-- / 100</p>
+                  </div>
+                  <div class="bg-slate-800/70 p-3 rounded-xl border border-slate-700/60">
+                    <p class="text-[11px] text-slate-400">Safe Window</p>
+                    <p id="res-window" class="text-lg font-extrabold text-amber-300 mt-0.5">-- mins</p>
+                  </div>
+                  <div class="bg-slate-800/70 p-3 rounded-xl border border-slate-700/60">
+                    <p class="text-[11px] text-slate-400">Urgency Tier</p>
+                    <p id="res-urgency" class="text-sm font-bold text-slate-200 mt-1.5">Pending</p>
+                  </div>
+                </div>
+
+                <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60 space-y-1.5">
+                  <p class="text-[11px] uppercase tracking-wider font-semibold text-emerald-400">AI Verification & NGO Match</p>
+                  <p id="res-ngo-match" class="text-sm font-bold text-white">No scan run yet</p>
+                  <p id="res-ngo-reason" class="text-xs text-slate-400">Enter food details and photo on the left to verify food safety.</p>
+                </div>
+              </div>
+            </div>
+
+            <button id="publish-btn" type="button" onclick="publishDonation()" disabled class="mt-6 w-full py-3 rounded-xl bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg">
+              Publish Verified Batch to NGOs →
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">My Published Donations & Pickup OTPs</h2>
+              <p class="text-xs text-slate-500">Share this 4-digit OTP with the arriving Volunteer Rider to confirm pickup and delivery.</p>
+            </div>
+            <span id="donor-my-count" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">0 Batches</span>
+          </div>
+          <div id="donor-my-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 2: NGO PORTAL (APPROVE & CLAIM FOR SHELTER)          -->
+      <!-- ========================================================= -->
+      <section id="view-ngo" class="hidden space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div>
+            <h1 class="text-xl font-bold text-slate-900">NGO Shelter Allocation & Surplus Food Feed</h1>
+            <p class="text-sm text-slate-500 mt-0.5">Claim AI-verified food batches for your shelter. Claimed batches are automatically dispatched to the Volunteer Rider queue.</p>
+          </div>
+          <button onclick="loadDonationsFromBackend()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition">
+            Refresh Feed
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div id="ngo-feed-list" class="lg:col-span-8 space-y-4"></div>
+
+          <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 h-fit">
+            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">NGO Shelter Inbound Tracker</h2>
+            <p class="text-xs text-slate-500">Batches claimed by NGOs and currently awaiting or undergoing Volunteer Rider transport.</p>
+            <div id="ngo-inbound-list" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 3: VOLUNTEER / RIDER PORTAL (DEDICATED PAGE)         -->
+      <!-- ========================================================= -->
+      <section id="view-volunteer" class="hidden space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div>
+            <h1 class="text-xl font-bold text-slate-900">Volunteer Rider Pickup & Delivery Console</h1>
+            <p class="text-sm text-slate-500 mt-0.5">Accept NGO-claimed pickup tasks, transport food safely before the countdown expires, and verify the 4-digit Handover OTP.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+              Rider Status: Online & Ready
+            </span>
+            <button onclick="loadDonationsFromBackend()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition">
+              Refresh Tasks
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Available Pickup Tasks -->
+          <div class="lg:col-span-7 space-y-4">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">Available Pickup Runs (NGO Approved)</h2>
+            <div id="volunteer-tasks-list" class="space-y-4"></div>
+          </div>
+
+          <!-- Right: Live Route Radar & Active Delivery OTP Verification -->
+          <div class="lg:col-span-5 space-y-5">
+            <div class="bg-slate-900 text-white p-5 rounded-2xl border border-slate-800 shadow-lg">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-400">Live Pickup → Dropoff Route</h2>
+                <span class="text-[11px] text-slate-400">GPS Corridor Active</span>
+              </div>
+              <div class="relative h-56 rounded-xl bg-slate-950 border border-slate-800 overflow-hidden p-4">
+                <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(#10b981 1px, transparent 1px); background-size: 18px 18px;"></div>
+                <svg class="absolute inset-0 w-full h-full pointer-events-none">
+                  <path d="M 70 55 Q 165 95 290 165" fill="none" stroke="#10b981" stroke-width="2.5" stroke-dasharray="6,6" />
+                </svg>
+                <div class="absolute top-8 left-10 flex items-center gap-1.5">
+                  <span class="relative w-3.5 h-3.5 rounded-full bg-amber-400 radar-ping"></span>
+                  <span id="vol-map-pickup" class="text-[11px] font-semibold bg-slate-900/90 px-2 py-0.5 rounded border border-slate-700">Donor Pickup Point</span>
+                </div>
+                <div class="absolute bottom-8 right-8 flex items-center gap-1.5">
+                  <span class="w-4 h-4 rounded-md bg-emerald-500 flex items-center justify-center text-[10px] font-bold text-slate-950">N</span>
+                  <span id="vol-map-dropoff" class="text-[11px] font-semibold bg-emerald-950 text-emerald-300 px-2 py-0.5 rounded border border-emerald-700">NGO Shelter Dropoff</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Delivery & OTP Input Box -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <h3 class="text-sm font-bold text-slate-900 mb-1">Active Delivery & OTP Handover</h3>
+              <p class="text-xs text-slate-500 mb-3">Accept a pickup task on the left, then enter the 4-digit OTP from the Donor/NGO to complete delivery.</p>
+              <div id="volunteer-active-box" class="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-xs text-slate-500">
+                No active delivery run in progress.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 4: ADMIN GOVERNANCE & LEDGER                         -->
+      <!-- ========================================================= -->
+      <section id="view-admin" class="hidden space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold text-slate-500 uppercase">Total Batches Logged</p>
+            <p id="admin-total-batches" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+            <p class="text-xs text-emerald-600 font-semibold mt-1">Synced with SQLite DB</p>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold text-slate-500 uppercase">Delivered Servings</p>
+            <p id="admin-delivered-meals" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+            <p class="text-xs text-slate-500 mt-1">Verified via handover OTP</p>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold text-slate-500 uppercase">Active Pipeline Batches</p>
+            <p id="admin-pending-batches" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+            <p class="text-xs text-slate-500 mt-1">Awaiting pickup or in transit</p>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold text-slate-500 uppercase">Avg AI Freshness Score</p>
+            <p id="admin-avg-freshness" class="text-2xl font-extrabold text-slate-900 mt-1">--%</p>
+            <p class="text-xs text-slate-500 mt-1">Across all approved batches</p>
+          </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <h2 class="text-base font-bold text-slate-900 mb-1">Live Database Ledger (End-to-End Chain of Custody)</h2>
+          <p class="text-xs text-slate-500 mb-4">Tracks every batch from Donor submission → NGO claim → Volunteer delivery.</p>
+          <div id="admin-ledger-list" class="space-y-2.5 text-xs"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-sm font-medium flex items-center gap-2.5">
+    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg">Action completed</span>
+  </div>
+
+  <script>
+    const API_BASE = 'https://annadaan-xiho.onrender.com';
+    let currentUser = null;
+    let currentAnalysis = null;
+    let donations = [];
+
+    // --- AUTHENTICATION ---
+    function toggleAuthMode(mode) {
+      document.getElementById('auth-error').classList.add('hidden');
+      if (mode === 'login') {
+        document.getElementById('login-form').classList.remove('hidden');
+        document.getElementById('register-form').classList.add('hidden');
+        document.getElementById('auth-tab-login').className = 'flex-1 py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition';
+        document.getElementById('auth-tab-register').className = 'flex-1 py-2 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-900 transition';
+      } else {
+        document.getElementById('login-form').classList.add('hidden');
+        document.getElementById('register-form').classList.remove('hidden');
+        document.getElementById('auth-tab-register').className = 'flex-1 py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition';
+        document.getElementById('auth-tab-login').className = 'flex-1 py-2 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-900 transition';
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('auth-error');
+      errBox.classList.add('hidden');
+      try {
+        const res = await fetch(`${API_BASE}/api/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('login-email').value,
+            password: document.getElementById('login-password').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Invalid email or password.');
+        enterApp(data.user, data.token);
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('auth-error');
+      errBox.classList.add('hidden');
+      try {
+        const res = await fetch(`${API_BASE}/api/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            full_name: document.getElementById('reg-name').value,
+            role: document.getElementById('reg-role').value,
+            organization: document.getElementById('reg-org').value,
+            locality: document.getElementById('reg-area').value,
+            email: document.getElementById('reg-email').value,
+            password: document.getElementById('reg-password').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Registration failed.');
+        enterApp(data.user, data.token);
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function enterApp(user, token) {
+      currentUser = user;
+      localStorage.setItem('annadaan_session', JSON.stringify({ user, token }));
+
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      const roleConfig = {
+        donor: { badge: 'DONOR PORTAL', lock: 'Donor Access Only' },
+        ngo: { badge: 'NGO PORTAL', lock: 'NGO Access Only' },
+        volunteer: { badge: 'VOLUNTEER RIDER PORTAL', lock: 'Volunteer Rider Access Only' },
+        admin: { badge: 'ADMIN GOVERNANCE', lock: 'Administrator Access Only' }
+      };
+      const cfg = roleConfig[user.role] || roleConfig.donor;
+      document.getElementById('nav-role-badge').textContent = cfg.badge;
+      document.getElementById('role-lock-text').textContent = cfg.lock;
+      document.getElementById('nav-user-subtitle').textContent = `${user.full_name} (${user.organization})`;
+      document.getElementById('ticker-org-name').textContent = `${user.organization} • ${user.locality}`;
+
+      if (user.role === 'donor') {
+        document.getElementById('donor-name').value = user.organization;
+        document.getElementById('donor-area').value = user.locality;
+      }
+
+      loadDonationsFromBackend();
+      enforceStrictRoleView(user.role);
+      showToast(`Signed in as ${user.full_name}`);
+    }
+
+    function enforceStrictRoleView(role) {
+      ['donor', 'ngo', 'volunteer', 'admin'].forEach(r => {
+        const el = document.getElementById(`view-${r}`);
+        if (r === role) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+    }
+
+    function logoutUser() {
+      currentUser = null;
+      localStorage.removeItem('annadaan_session');
+      document.getElementById('login-form').reset();
+      document.getElementById('register-form').reset();
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+      showToast('Logged out successfully.');
+    }
+
+    // --- LOAD LIVE DATABASE RECORDS ---
+    async function loadDonationsFromBackend() {
+      try {
+        const res = await fetch(`${API_BASE}/api/donations`);
+        if (!res.ok) throw new Error('Backend error');
+        donations = await res.json();
+      } catch (err) {
+        donations = [];
+      }
+
+      const deliveredMeals = donations
+        .filter(d => d.status === 'DELIVERED')
+        .reduce((sum, d) => sum + (d.servings || 0), 0);
+      document.getElementById('stat-meals').textContent = deliveredMeals.toLocaleString();
+      document.getElementById('stat-co2').textContent = `${Math.round(deliveredMeals * 0.45)} kg`;
+
+      if (currentUser?.role === 'donor') renderDonorHistory();
+      if (currentUser?.role === 'ngo') renderNgoPortal();
+      if (currentUser?.role === 'volunteer') renderVolunteerPortal();
+      if (currentUser?.role === 'admin') renderAdminDashboard();
+    }
+
+    // --- 1. DONOR PORTAL LOGIC ---
+    function resetDonorForm() {
+      document.getElementById('donor-scan-form').reset();
+      if (currentUser) {
+        document.getElementById('donor-name').value = currentUser.organization;
+        document.getElementById('donor-area').value = currentUser.locality;
+      }
+      document.getElementById('uploaded-preview').classList.add('hidden');
+      document.getElementById('ai-placeholder-text').classList.remove('hidden');
+      document.getElementById('res-freshness').textContent = '-- / 100';
+      document.getElementById('res-window').textContent = '-- mins';
+      document.getElementById('res-urgency').textContent = 'Pending';
+      document.getElementById('res-ngo-match').textContent = 'No scan run yet';
+      document.getElementById('res-ngo-reason').textContent = 'Enter food details and photo on the left to verify food safety.';
+      document.getElementById('ai-status-pill').textContent = 'Awaiting Input';
+      document.getElementById('ai-status-pill').className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+      currentAnalysis = null;
+      document.getElementById('publish-btn').disabled = true;
+    }
+
+    function previewImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = document.getElementById('uploaded-preview');
+        img.src = e.target.result;
+        img.classList.remove('hidden');
+        document.getElementById('ai-placeholder-text').classList.add('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function runAIAnalysis(e) {
+      e.preventDefault();
+      const scanOverlay = document.getElementById('ai-scan-overlay');
+      const statusPill = document.getElementById('ai-status-pill');
+      scanOverlay.classList.remove('hidden');
+      statusPill.textContent = 'Scanning with AI...';
+
+      const formData = new FormData();
+      formData.append('food_category', document.getElementById('food-category').value);
+      formData.append('age_hours', document.getElementById('food-age').value);
+      formData.append('storage', document.getElementById('food-storage').value);
+      formData.append('servings', document.getElementById('food-servings').value);
+      formData.append('area', document.getElementById('donor-area').value);
+
+      const photoInput = document.getElementById('food-photo');
+      if (photoInput.files[0]) formData.append('photo', photoInput.files[0]);
+
+      try {
+        const res = await fetch(`${API_BASE}/api/analyze`, { method: 'POST', body: formData });
+        const data = await res.json();
+
+        document.getElementById('res-freshness').textContent = `${data.freshness} / 100`;
+        document.getElementById('res-freshness').className = `text-lg font-extrabold mt-0.5 ${data.is_safe ? 'text-emerald-400' : 'text-rose-400'}`;
+        document.getElementById('res-window').textContent = data.is_safe ? `${data.safe_mins} mins` : '0 mins';
+        document.getElementById('res-urgency').textContent = data.urgency;
+        document.getElementById('res-urgency').className = `text-sm font-extrabold mt-1.5 ${
+          data.urgency === 'REJECTED' || data.urgency === 'CRITICAL' ? 'text-rose-400' : data.urgency === 'HIGH' ? 'text-amber-300' : 'text-emerald-400'
+        }`;
+        document.getElementById('res-ngo-match').textContent = data.matched_ngo;
+        document.getElementById('res-ngo-reason').textContent = data.reason;
+
+        if (!data.is_safe) {
+          statusPill.textContent = 'Unsafe / Rejected ✕';
+          statusPill.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-semibold';
+          currentAnalysis = null;
+          document.getElementById('publish-btn').disabled = true;
+          showToast('AI Safety Gate rejected this batch.');
+          return;
+        }
+
+        statusPill.textContent = 'AI Verified ✓';
+        statusPill.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold';
+
+        currentAnalysis = {
+          donor: document.getElementById('donor-name').value,
+          donorType: document.getElementById('donor-type').value,
+          title: document.getElementById('food-title').value,
+          category: document.getElementById('food-category').value,
+          servings: parseInt(document.getElementById('food-servings').value),
+          area: document.getElementById('donor-area').value,
+          freshness: data.freshness,
+          secondsLeft: data.safe_mins * 60,
+          urgency: data.urgency,
+          matchedNGO: data.matched_ngo
+        };
+
+        document.getElementById('publish-btn').disabled = false;
+        showToast('AI verified food safety! Click Publish to notify NGOs.');
+      } catch (err) {
+        showToast('Error connecting to FastAPI backend on port 8000.');
+      } finally {
+        scanOverlay.classList.add('hidden');
+      }
+    }
+
+    async function publishDonation() {
+      if (!currentAnalysis) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/donations`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(currentAnalysis)
+        });
+        const saved = await res.json();
+        showToast(`Published ${saved.id}! Handover OTP is ${saved.otp}.`);
+        resetDonorForm();
+        await loadDonationsFromBackend();
+      } catch (err) {
+        showToast('Failed to save donation.');
+      }
+    }
+
+    function renderDonorHistory() {
+      const container = document.getElementById('donor-my-list');
+      const orgName = (currentUser?.organization || '').toLowerCase();
+      const myBatches = donations.filter(d => d.donor.toLowerCase() === orgName);
+      document.getElementById('donor-my-count').textContent = `${myBatches.length} Batches`;
+
+      if (myBatches.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-500 col-span-2">No donations submitted yet. Fill out the form above to list surplus food.</p>`;
+        return;
+      }
+
+      container.innerHTML = myBatches.map(d => {
+        const statusLabels = {
+          AVAILABLE: `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">Awaiting NGO Claim</span>`,
+          CLAIMED_BY_NGO: `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[11px]">Claimed by NGO • Assigning Rider</span>`,
+          IN_TRANSIT: `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">Volunteer Rider En Route</span>`,
+          DELIVERED: `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px]">Delivered ✓</span>`
+        };
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-500">${d.id} • ${d.servings} servings</span>
+              ${statusLabels[d.status] || statusLabels.AVAILABLE}
+            </div>
+            <p class="text-sm font-bold text-slate-900">${d.title}</p>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200/80 text-xs">
+              <span class="text-slate-600">Pickup: <strong>${d.area}</strong></span>
+              <span class="px-2 py-0.5 rounded bg-slate-900 text-emerald-400 font-mono font-bold">OTP: ${d.otp}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- 2. NGO PORTAL LOGIC ---
+    function renderNgoPortal() {
+      const feedContainer = document.getElementById('ngo-feed-list');
+      const inboundContainer = document.getElementById('ngo-inbound-list');
+
+      const available = donations.filter(d => d.status === 'AVAILABLE');
+      const inbound = donations.filter(d => d.status !== 'AVAILABLE');
+
+      if (available.length === 0) {
+        feedContainer.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">No unclaimed food batches available right now.</div>`;
+      } else {
+        feedContainer.innerHTML = available.map(d => `
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-slate-400">${d.id}</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${d.urgency}</span>
+                  <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${d.category}</span>
+                </div>
+                <h3 class="text-base font-bold text-slate-900 mt-1">${d.title} (${d.servings} servings)</h3>
+                <p class="text-xs text-slate-500">Donor: <strong>${d.donor}</strong> • Pickup: <strong>${d.area}</strong></p>
+              </div>
+              <div class="text-right">
+                <p class="text-xs text-slate-400">Safe Window</p>
+                <p id="timer-${d.id}" class="text-sm font-extrabold text-slate-800">${formatSeconds(d.secondsLeft)}</p>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+              <span>AI Freshness: <strong class="text-emerald-600">${d.freshness}%</strong></span>
+              <button onclick="ngoClaimBatch('${d.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-sm transition">
+                Accept for Shelter & Request Volunteer →
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      if (inbound.length === 0) {
+        inboundContainer.innerHTML = `<p class="text-xs text-slate-400">No batches claimed yet.</p>`;
+      } else {
+        inboundContainer.innerHTML = inbound.map(d => `
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-900">${d.id} • ${d.title}</span>
+              <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">${d.status}</span>
+            </div>
+            <p class="text-slate-600">From: ${d.donor} (${d.area})</p>
+            <p class="text-slate-500">Verification OTP: <strong class="font-mono text-slate-900">${d.otp}</strong></p>
+          </div>
+        `).join('');
+      }
+    }
+
+    async function ngoClaimBatch(id) {
+      try {
+        await fetch(`${API_BASE}/api/donations/${id}/status?status=CLAIMED_BY_NGO`, { method: 'PATCH' });
+        showToast(`Batch ${id} accepted! Sent to Volunteer Rider queue.`);
+        await loadDonationsFromBackend();
+      } catch (e) {
+        showToast('Failed to update batch status.');
+      }
+    }
+
+    // --- 3. VOLUNTEER RIDER PORTAL LOGIC ---
+    function renderVolunteerPortal() {
+      const taskContainer = document.getElementById('volunteer-tasks-list');
+      const activeBox = document.getElementById('volunteer-active-box');
+
+      const readyForPickup = donations.filter(d => d.status === 'CLAIMED_BY_NGO' || d.status === 'AVAILABLE');
+      const activeRun = donations.find(d => d.status === 'IN_TRANSIT');
+
+      if (readyForPickup.length === 0) {
+        taskContainer.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">No pickup runs waiting right now. Check back once a Donor or NGO posts a batch.</div>`;
+      } else {
+        taskContainer.innerHTML = readyForPickup.map(d => {
+          const priorityTag = d.status === 'CLAIMED_BY_NGO'
+            ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">NGO Requested Pickup</span>`
+            : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Direct Rescue Ready</span>`;
+
+          return `
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-slate-400">${d.id}</span>
+                    ${priorityTag}
+                  </div>
+                  <h3 class="text-base font-bold text-slate-900 mt-1">${d.title} (${d.servings} meals)</h3>
+                  <p class="text-xs text-slate-600 mt-1"><strong>Pickup From:</strong> ${d.donor} — ${d.area}</p>
+                  <p class="text-xs text-slate-600"><strong>Deliver To:</strong> ${d.matchedNGO}</p>
+                </div>
+                <div class="text-right">
+                  <p class="text-xs text-slate-400">Time Left</p>
+                  <p id="timer-${d.id}" class="text-sm font-extrabold text-rose-600">${formatSeconds(d.secondsLeft)}</p>
+                </div>
+              </div>
+              <div class="pt-3 border-t border-slate-100 flex justify-end">
+                <button onclick="volunteerAcceptRun('${d.id}')" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                  Accept Pickup Run →
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (activeRun) {
+        document.getElementById('vol-map-pickup').textContent = `${activeRun.donor} (${activeRun.area})`;
+        document.getElementById('vol-map-dropoff').textContent = activeRun.matchedNGO;
+        activeBox.className = 'p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-left space-y-3';
+        activeBox.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-800 uppercase">Active Run: ${activeRun.id}</span>
+            <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-bold text-[11px]">IN TRANSIT</span>
+          </div>
+          <p class="text-sm font-bold text-slate-900">${activeRun.title} (${activeRun.servings} meals)</p>
+          <p class="text-xs text-slate-600">Pickup: <strong>${activeRun.donor}</strong> (${activeRun.area})</p>
+          <div class="pt-2 space-y-2">
+            <label class="block text-[11px] font-bold uppercase text-slate-700">Enter 4-Digit Handover OTP from Donor/NGO:</label>
+            <div class="flex gap-2">
+              <input id="vol-otp-input" type="text" maxlength="4" placeholder="e.g., 4821" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold text-center outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button onclick="volunteerCompleteDelivery('${activeRun.id}')" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                Verify OTP & Complete Delivery ✓
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        activeBox.className = 'p-4 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-xs text-slate-500';
+        activeBox.innerHTML = `No active delivery run in progress.`;
+      }
+    }
+
+    async function volunteerAcceptRun(id) {
+      try {
+        await fetch(`${API_BASE}/api/donations/${id}/status?status=IN_TRANSIT`, { method: 'PATCH' });
+        showToast(`Accepted pickup run ${id}! Navigate to Donor location.`);
+        await loadDonationsFromBackend();
+      } catch (e) {
+        showToast('Failed to accept run.');
+      }
+    }
+
+    async function volunteerCompleteDelivery(id) {
+      const otpVal = document.getElementById('vol-otp-input').value;
+      try {
+        const res = await fetch(`${API_BASE}/api/donations/${id}/status?status=DELIVERED&otp=${encodeURIComponent(otpVal)}`, { method: 'PATCH' });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.detail || 'Invalid OTP!');
+          return;
+        }
+        showToast(`OTP Verified! Batch ${id} marked DELIVERED.`);
+        await loadDonationsFromBackend();
+      } catch (e) {
+        showToast('Error verifying handover OTP.');
+      }
+    }
+
+    // --- 4. ADMIN DASHBOARD ---
+    function renderAdminDashboard() {
+      document.getElementById('admin-total-batches').textContent = donations.length;
+      const deliveredMeals = donations.filter(d => d.status === 'DELIVERED').reduce((s, d) => s + (d.servings || 0), 0);
+      document.getElementById('admin-delivered-meals').textContent = deliveredMeals;
+      document.getElementById('admin-pending-batches').textContent = donations.filter(d => d.status !== 'DELIVERED').length;
+
+      if (donations.length > 0) {
+        const avg = Math.round(donations.reduce((s, d) => s + (d.freshness || 0), 0) / donations.length);
+        document.getElementById('admin-avg-freshness').textContent = `${avg}%`;
+      }
+
+      const ledger = document.getElementById('admin-ledger-list');
+      if (donations.length === 0) {
+        ledger.innerHTML = `<p class="text-slate-500">No donation batches recorded in the database yet.</p>`;
+        return;
+      }
+      ledger.innerHTML = donations.map(d => `
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-slate-900">${d.id} — ${d.title} (${d.servings} servings)</p>
+            <p class="text-slate-600">Donor: ${d.donor} (${d.area}) • Freshness: ${d.freshness}% • OTP: ${d.otp}</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-md font-bold ${
+            d.status === 'DELIVERED' ? 'bg-emerald-600 text-white' : 'bg-amber-400 text-slate-950'
+          }">${d.status}</span>
+        </div>
+      `).join('');
+    }
+
+    function formatSeconds(sec) {
+      if (sec <= 0) return '00m 00s';
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return h > 0 ? `${h}h ${m}m` : `${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+    }
+
+    setInterval(() => {
+      donations.forEach(d => {
+        if (d.status !== 'DELIVERED' && d.secondsLeft > 0) {
+          d.secondsLeft -= 1;
+          const el = document.getElementById(`timer-${d.id}`);
+          if (el) el.textContent = formatSeconds(d.secondsLeft);
+        }
+      });
+    }, 1000);
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedSession = localStorage.getItem('annadaan_session');
+      if (savedSession) {
+        const parsed = JSON.parse(savedSession);
+        enterApp(parsed.user, parsed.token);
+      }
+    });
+  </script>
+</body>
+</html>
